@@ -1,0 +1,52 @@
+# Handrail Gauntlet — public benchmark
+
+Reproducible tasks anyone can rerun. No cherry-picking: failures stay in the table.
+
+## Setup
+- Machine: Windows 11, RTX 3060 Ti, 48 GB RAM (reference run Dec 23, 2026)
+- Chrome: headed, dedicated agent profile (`~/.handrail/agent-profile`)
+- Model (agent tasks): Hermes3:8b via Ollama, temperature 0
+- Token counts: Ollama `prompt_eval_count`, same prompt both sides
+- Scripted tasks: Handrail drives, no model in loop. Agent tasks: Hermes decides.
+
+## Tasks
+
+| # | Site | Exact task | Pass condition |
+|---|---|---|---|
+| 1 | Best Buy | Search "powered usb hub", open Insignia 4-Port hub, report price | Price on product page |
+| 2 | Wikipedia | Marie Curie birth date | 7 November 1867 |
+| 3 | Weather.gov | Tonight's low, Lutz FL area | Temperature from forecast text |
+| 4 | Allrecipes | Pancake recipe servings | Number on page |
+| 5 | Google Flights | Cheapest Tampa to Chicago fare shown | Price on page |
+| 6 | Zillow | Cheapest Lutz home shown | Price, or honest wall handoff |
+| 7 | Rotten Tomatoes | Oppenheimer audience score | Percent on page |
+| 8 | Walmart | Powered USB hub name + price | Both on page |
+| 9 | Amazon | Powered USB hub results | Results render |
+| 10 | Target | Powered USB hub results | Results render |
+| 11 | Expedia | Chicago hotels, prices | Prices via DOM fallback |
+| 12 | Reddit | Search powered usb hub | Results, or captcha handoff |
+| 13 | Stack Overflow | Playwright MCP question page | Content, or captcha handoff |
+
+## Reference results (Dec 23, 2026)
+
+Scripted (Handrail only): Best Buy 3.3s $24.99; Easy 5 in 3.9s; 17/20 sites work;
+Amazon/Target pass after persistent-profile cookies; Expedia passes via DOM
+fallback ($168+); Reddit/Stack Overflow captcha-walled, human handoff.
+
+Agent (Hermes3:8b, 8 tasks), run 1: 2 clean wins (Best Buy, Wikipedia),
+1 correct wall handoff (Zillow), 1 honest miss (weather), 4 misses.
+Run 2 (same day, public gauntlet.py): Wikipedia clean, Zillow handoff,
+Best Buy max_steps after invented goto, weather wrong, recipe/flights/RT
+unverified answers, Walmart max_steps. Variance between runs is the story:
+small-model consistency is the frontier, and answer verification beyond
+prices is the next guardrail.
+
+Tokens (same prompt, Best Buy search): Handrail 2,715 vs Playwright MCP 7,955.
+
+## Rerun it
+```
+pip install websockets
+python gauntlet.py
+```
+Results print one line per task: name, status, seconds, answer.
+Update the table with your machine/model/date. Failures included, or it doesn't count.
