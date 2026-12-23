@@ -36,7 +36,7 @@ def shape(view):
            "born","price","total","$")
     pinned = [l for l in lines if any(w in l.lower() for w in pin)][:30]
     rest = [l for l in lines if l not in pinned]
-    return "\n".join(pinned + rest)[:6000]
+    return "\n".join(pinned + rest)[:5000]
 
 class Server:
     def __init__(self):
@@ -51,7 +51,7 @@ class Server:
     async def call(self, name, args):
         b = await self.ensure()
         if name == "goto":
-            await b.goto(args["url"], timeout=20)
+            await b.goto(args["url"], timeout=8)
             _, view = await b.observe(full=True)
             return shape(view)
         if name == "observe":
@@ -61,7 +61,7 @@ class Server:
             ref = args["ref"]
             href = await b.href(ref)
             if href and href.startswith("https://"):
-                await b.goto(href, timeout=20)
+                await b.goto(href, timeout=8)
             else:
                 await b.click(ref)
                 await asyncio.sleep(1)
