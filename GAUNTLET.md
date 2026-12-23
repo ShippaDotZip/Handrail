@@ -40,8 +40,30 @@ Best Buy max_steps after invented goto, weather wrong, recipe/flights/RT
 unverified answers, Walmart max_steps. Variance between runs is the story:
 small-model consistency is the frontier, and answer verification beyond
 prices is the next guardrail.
+Run 3 (goto block + entity verification): Best Buy and Wikipedia clean,
+Zillow handoff, Rotten Tomatoes honest "not shown", weather/recipe wrong
+answers blocked by verification (max_steps instead of wrong answer),
+flights/Walmart max_steps. Verification converts silent wrong answers
+into visible failures. That is the correct failure mode.
 
 Tokens (same prompt, Best Buy search): Handrail 2,715 vs Playwright MCP 7,955.
+
+## Frontier section (frontier model driving Handrail, scripted-equivalent)
+
+Same tasks, frontier model choosing refs, Handrail executing. Wall-clock
+includes model decision time; token counts are snapshot bytes measured,
+tokens estimated bytes/4 where not Ollama-measured.
+
+| Task | Result | Time |
+|---|---|---|
+| Best Buy hub price | $24.99 correct | 3.3s scripted, ~12s with model loop |
+| Easy 5 | 5/5 answerable | 3.9s total scripted |
+| 20-site gauntlet | 17/20 work, 1 partial, 2 captcha handoff | ~80s |
+| Cart flow | $26.74 verified, stopped before checkout | in gauntlet 2 |
+| Snapshot | 7.5 KB vs Playwright 29.9 KB | 66% fewer tokens measured |
+
+Frontier takeaway: the tool surface stops being the bottleneck. Failures
+move to captcha walls and canvas data, both handed to the human by design.
 
 ## Rerun it
 ```

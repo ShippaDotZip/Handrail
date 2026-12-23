@@ -84,11 +84,20 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
                 continue
             history.append({"step": step, **act})
             if act["action"] == "answer":
-                # Verify: any price in the answer must appear on the page.
-                prices = re.findall(r"\$[\d,]+\.\d{2}", act.get("text", ""))
-                if prices and not any(p in view for p in prices):
+                # Verify: prices, percents, and numbers in the answer must
+                # appear on the page. Unverified entities get sent back.
+                text = act.get("text", "")
+                prices = re.findall(r"\$[\d,]+(?:\.\d{2})?", text)
+                percents = re.findall(r"\d+(?:\.\d+)?%", text)
+                numbers = re.findall(r"\b\d{2,}(?:\.\d+)?\b", text)
+                bad = [p for p in prices + percents if p not in view]
+                if bad:
                     history.append({"step": step,
-                                    "error": f"price {prices} not on page, look again"})
+                                    "error": f"{bad} not on page, look again or click a ref"})
+                    continue
+                if numbers and not any(n in view for n in numbers):
+                    history.append({"step": step,
+                                    "error": f"numbers {numbers} not on page, look again"})
                     continue
                 return {"status": "done", "answer": act.get("text"),
                         "history": history}
@@ -100,6 +109,16 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
                 target = act.get("url", "")
                 if not target.startswith("https://"):
                     history.append({"step": step, "error": "goto not https"})
+                    continue
+                # Block invented URLs: goto only to the start/current path
+                # (search refinement) or a URL visible on the page.
+                from urllib.parse import urlparse
+                tp, cp, sp = urlparse(target), urlparse(url), urlparse(start_url)
+                allowed = (tp.netloc == cp.netloc and tp.path in (cp.path, sp.path)) \
+                    or target in view
+                if not allowed:
+                    history.append({"step": step,
+                                    "error": "goto blocked: invented URL, click a ref instead"})
                     continue
                 await b.goto(target, timeout=20)
             elif act["action"] in ("click", "fill"):
