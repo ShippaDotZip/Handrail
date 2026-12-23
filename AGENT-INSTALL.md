@@ -13,7 +13,7 @@ and stop; do not improvise a different install method.
 
 1. Clone the repo:
    ```
-   git clone https://github.com/basscannon11-blip/Handrail.git
+   git clone https://github.com/ShippaDotZip/Handrail.git
    cd Handrail
    ```
 2. Install the one dependency:
