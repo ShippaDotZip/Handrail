@@ -72,3 +72,21 @@ python gauntlet.py
 ```
 Results print one line per task: name, status, seconds, answer.
 Update the table with your machine/model/date. Failures included, or it doesn't count.
+
+## Iteration history (Dec 23, 2026)
+
+Hermes3:8b, 12 runs: guardrails added between runs — invented-goto block,
+entity verification, recovery prompt, goto forcing after errors, keyword
+pinning, cumulative evidence verification, evidence-quote answers.
+Result: Wikipedia/recipe/wall-handoffs reliable; wrong answers converted
+to visible failures; Best Buy/Walmart/weather remained model-variance.
+
+qwen3:8b: worse. Thinking overhead, empty replies, fabricated evidence.
+
+qwen3-coder:30b (MoE), 3 runs: 6/8 done correct + 2 honest handoffs
+(flights wall, Zillow wall) every run, zero wrong answers.
+Best Buy $24.99, Wikipedia 7 Nov 1867, weather low 43, recipe 8,
+Rotten Tomatoes 90%/no-score-yet, Walmart ACASIS $39.00.
+
+Takeaway: Handrail's ceiling is the driver model, not the tool surface.
+Guardrails make small-model failures visible instead of silent.

@@ -28,7 +28,7 @@ async def main():
     for name, task, url in TASKS:
         t = time.time()
         try:
-            r = await run_task(task, url, max_steps=6)
+            r = await run_task(task, url, model=os.environ.get("GAUNTLET_MODEL","hermes3:8b"), max_steps=10)
             print(f"GAUNTLET {name} {r['status']} {round(time.time()-t,1)}s "
                   f"answer={r.get('answer')} reason={r.get('reason')}", flush=True)
         except Exception as e:

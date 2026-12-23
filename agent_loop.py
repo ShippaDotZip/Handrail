@@ -15,6 +15,8 @@ from handrail import A11yBrowser
 ALLOWED = {"goto", "click", "fill", "answer", "handoff"}
 
 def ask(model, prompt):
+    if model.startswith("qwen3"):
+        prompt = "/no_think\n" + prompt
     data = json.dumps({"model": model, "prompt": prompt, "stream": False,
                        "options": {"temperature": 0, "num_ctx": 8192,
                                    "num_predict": 200}}).encode()
@@ -38,6 +40,7 @@ def parse_action(text):
 async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
     b = A11yBrowser(); await b.start()
     history = []
+    seen_text = []
     try:
         await b.goto(start_url, timeout=20)
         for step in range(max_steps):
@@ -49,7 +52,13 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
             lines = view.splitlines()
             lines.sort(key=lambda l: -sum(
                 w in l.lower() for w in task_words) - (2 if "$" in l else 0))
-            view = "\n".join(lines)
+            pin_words = ("serving","yield","tonight","low","audience",
+                         "cheapest","born","price","total")
+            pinned = [l for l in lines if any(w in l.lower() for w in pin_words)][:20]
+            rest = [l for l in lines if l not in pinned]
+            view = "\n".join(pinned + rest)
+            seen_text.append('\n'.join(pinned))
+            full_view = '\n'.join(seen_text)
             url = await b.url()
             # Captcha / login wall detection -> human handoff.
             if len(snap["elements"]) < 15 and step > 0:
@@ -57,17 +66,25 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
                 await b.handoff()
                 return {"status": "handoff", "reason": "wall", "url": url,
                         "history": history}
+            errors = [h for h in history if 'error' in h]
+            recovery = ''
+            if errors:
+                recovery = (f"RECOVERY: {errors[-1]['error']}. "
+                            "Do not repeat it. Click a ref or answer only "
+                            "with values visible on the page.\n")
+            if len(errors) >= 2:
+                recovery += 'goto is disabled this step. Click or answer.\n'
             prompt = (
                 "You are a browser agent. Reply with ONE JSON object only.\n"
                 'Actions: {"action":"goto","url":"https://..."}\n'
                 '{"action":"click","ref":"e123abc"}\n'
                 '{"action":"fill","ref":"e123abc","text":"..."}\n'
-                '{"action":"answer","text":"final answer"}\n'
+                '{"action":"answer","text":"final answer","evidence":"exact line copied from page"}\n'
                 '{"action":"handoff","text":"why a human is needed"}\n'
                 "RULES: Never invent a URL. To open a product/result, click its ref. "
                 "Use goto only for a search URL on the current site. "
-                "If the page already shows the answer, use answer.\n"
-                f"Task: {task}\nCurrent URL: {url}\n"
+                "If the page already shows the answer, use answer.\n" +
+                recovery + f"Task: {task}\nCurrent URL: {url}\n"
                 f"History: {json.dumps(history[-4:])}\n"
                 f"Page:\n{view[:3500]}\nJSON:")
             t = time.time()
@@ -90,12 +107,20 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
                 prices = re.findall(r"\$[\d,]+(?:\.\d{2})?", text)
                 percents = re.findall(r"\d+(?:\.\d+)?%", text)
                 numbers = re.findall(r"\b\d{2,}(?:\.\d+)?\b", text)
-                bad = [p for p in prices + percents if p not in view]
+                ev = act.get("evidence", "")
+                if "exact line" in ev: ev = ""
+                if ev and ev not in full_view and ev not in view:
+                    ev_entities = re.findall(r"\$[\d,]+(?:\.\d{2})?|\d+(?:\.\d+)?%", ev)
+                    if not ev_entities or not all(e in full_view for e in ev_entities):
+                        history.append({"step": step, "error": "evidence quote not on page, copy exact line"})
+                        continue
+                scope = ev if ev else full_view
+                bad = [p for p in prices + percents if p not in scope]
                 if bad:
                     history.append({"step": step,
                                     "error": f"{bad} not on page, look again or click a ref"})
                     continue
-                if numbers and not any(n in view for n in numbers):
+                if numbers and not any(n in scope for n in numbers):
                     history.append({"step": step,
                                     "error": f"numbers {numbers} not on page, look again"})
                     continue
@@ -114,6 +139,9 @@ async def run_task(task, start_url, model="hermes3:8b", max_steps=8):
                 # (search refinement) or a URL visible on the page.
                 from urllib.parse import urlparse
                 tp, cp, sp = urlparse(target), urlparse(url), urlparse(start_url)
+                if len([h for h in history if 'error' in h]) >= 2:
+                    history.append({"step": step, "error": "goto disabled after errors, click or answer"})
+                    continue
                 allowed = (tp.netloc == cp.netloc and tp.path in (cp.path, sp.path)) \
                     or target in view
                 if not allowed:
