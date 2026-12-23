@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handrail - browser layer for agents</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;color:#1F2430;background:#fff}
+header{background:#14213D;color:#fff;padding:2.5rem 1.25rem}
+header h1{margin:0;font-size:2.4rem;letter-spacing:.04em}
+header p{color:#C9D4E8;max-width:42rem}
+.rail{height:6px;background:#F2B705;border-radius:3px;width:7rem;margin-bottom:1rem}
+main{max-width:52rem;margin:0 auto;padding:1.5rem 1.25rem 3rem;line-height:1.55}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid #e5e7eb}
+th{background:#14213D;color:#fff}
+td:nth-child(2){background:#E6F4F4;font-weight:600;color:#14213D}
+.tag{font-style:italic;font-weight:700;color:#14213D;font-size:1.15rem}
+a{color:#0E9594}
+</style>
+</head>
+<body>
+<header><div class="rail"></div><h1>HANDRAIL</h1>
+<p>Compact, verified, human-in-the-loop browser layer for agents.</p></header>
+<main>
+<p>Handrail is a tool - a small program that sits between an AI agent and a web browser. It reads the page the way a screen reader does for a blind user - buttons, links, text fields, headings, each with a short ID tag - and hands the AI that clean list. The AI says "click tag e123," and Handrail does it in a real Chrome window, with real mouse and keyboard events.</p>
+<p>It's not a browser you open, and not an app you use directly. It's the rail an AI holds onto while it browses for you.</p>
+<table>
+<tr><th></th><th>Handrail</th><th>Playwright MCP / regular</th></tr>
+<tr><td>Best Buy task</td><td>3.3s</td><td>~60s regular browser</td></tr>
+<tr><td>Prompt tokens (Ollama measured)</td><td>2,715</td><td>7,955</td></tr>
+<tr><td>Token savings</td><td>66% fewer, 2.9x smaller</td><td>same prompt, same page</td></tr>
+<tr><td>Small local model (Hermes 8B)</td><td>Done, $24.99 correct</td><td>Failed twice</td></tr>
+<tr><td>Bot walls</td><td>Works, persistent profile</td><td>Blocked</td></tr>
+<tr><td>Captcha</td><td>Human handoff</td><td>Stuck</td></tr>
+<tr><td>Install weight</td><td>1 Python file + Chrome</td><td>Node + MCP + schemas</td></tr>
+</table>
+<p class="tag">If an 8B local model can drive it, your frontier model will fly.</p>
+<p><a href="https://github.com/basscannon11-blip/Handrail">GitHub repo</a> - <a href="handrail.pdf">Full comparison PDF</a></p>
+<p><small>Measured Dec 23, 2026 on real sites. Tokens via Ollama prompt_eval_count, Hermes3:8b, same prompt both sides. MIT license. Coded with AI; problem, approach, and testing by Brandon Howard.</small></p>
+</main>
+</body>
+</html>
